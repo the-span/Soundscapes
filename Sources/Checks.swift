@@ -26,14 +26,60 @@ import SwiftUI
         let data = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])
       else { throw Problem.format }
       try data.write(to: dest.appendingPathComponent(name + ".png"))
+      // Compare all four corners in the rendered window to the source, including during play.
+      let i = m.prefs.scene
+      let panel = m.screen == .focus ? 0 : min(max(width * 0.23, 194), 346)
+      let area = CGSize(width: width - panel, height: m.screen == .focus ? height : height - 353)
+      let size = fittedPainting(i, in: area)
+      let origin = CGPoint(x: panel + (area.width - size.width) / 2,
+                           y: (m.screen == .focus ? 0 : 51) + (area.height - size.height) / 2)
+      let shot = NSBitmapImageRep(cgImage: cg)
+      let original = NSBitmapImageRep(cgImage: paintings[i].cgImage(
+        forProposedRect: nil, context: nil, hints: nil)!)
+      func average(_ image: NSBitmapImageRep, _ rect: CGRect, _ x: CGFloat, _ y: CGFloat) -> SIMD3<Double> {
+        var sum = SIMD3<Double>.zero
+        for row in 0..<12 {
+          for col in 0..<12 {
+            let px = rect.minX + rect.width * (x + (CGFloat(col) - 5.5) * 0.003)
+            let py = rect.minY + rect.height * (y + (CGFloat(row) - 5.5) * 0.003)
+            let c = image.colorAt(x: Int(px), y: Int(py))!.usingColorSpace(.sRGB)!
+            sum += SIMD3(Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent))
+          }
+        }
+        return sum / 144
+      }
+      let src = CGRect(x: 0, y: 0, width: original.pixelsWide, height: original.pixelsHigh)
+      let dst = CGRect(origin: origin, size: size).applying(CGAffineTransform(scaleX: 2, y: 2))
+      for x: CGFloat in [0.025, 0.975] {
+        for y: CGFloat in [0.04, 0.96] {
+          let diff = average(shot, dst, x, y) - average(original, src, x, y)
+          try check(max(abs(diff.min()), abs(diff.max())) < 0.065, name + " edge " + String(describing: diff))
+        }
+      }
     }
     for s in sounds {
       try check(NSImage(systemSymbolName: s.icon, accessibilityDescription: nil) != nil, s.icon)
     }
     for p in places { try check(validLevels(p.levels), p.title) }
     try check(paintings.allSatisfy { $0.size.width > 300 }, "art")
+    for i in paintings.indices {
+      for frame in [CGSize(width: 1060, height: 365), CGSize(width: 900, height: 580),
+                    CGSize(width: 1470, height: 956), CGSize(width: 2560, height: 1080),
+                    CGSize(width: 920, height: 1350)] {
+        let fit = fittedPainting(i, in: frame)
+        try check(fit.width <= frame.width + 0.001 && fit.height <= frame.height + 0.001
+          && min(abs(fit.width-frame.width), abs(fit.height-frame.height)) < 0.001
+          && abs(fit.width/fit.height - paintingAspect(i)) < 0.00001, "full painting")
+      }
+    }
+    print("PASS 8 complete paintings in 5 frame shapes")
     m.language(true)
     try snap("River")
+    m.pick(2)
+    try snap("Atelier", 1470, 900)
+    m.screen = .focus
+    try snap("Focus", 1470, 956)
+    m.screen = .player
     m.pick(1)
     try snap("Library", 900, 580)
     m.pick(4)
@@ -46,7 +92,6 @@ import SwiftUI
     m.pick(6)
     try snap("Observatory")
     m.pick(3)
-    m.screen = .focus
     try snap("Lighthouse")
     m.screen = .player
     m.togglePlay()
@@ -54,6 +99,11 @@ import SwiftUI
       print(m.message)
       throw Problem.unavailable
     }
+    try snap("Playing", 1152, 760)
+    m.screen = .focus
+    try snap("Wide", 1720, 700)
+    m.screen = .player
+    print("PASS rendered corners, 8 scenes, playback, focus and ultrawide")
     let pcm = AVAudioPCMBuffer(pcmFormat: d.format, frameCapacity: 4096)!
     struct Measure {
       var peak: Float = 0

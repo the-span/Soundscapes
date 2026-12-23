@@ -9,7 +9,7 @@ Build a little place to listen. Choose a watercolour, put on a record and move t
 
 ## First listen
 
-Soundscapes starts silently. Press Space or click the record. Select a place on the shelf, or use the arrow keys to travel with a soft transition. Click a track name to mute or restore it. Time & season changes the sound mix while leaving the painting intact. The sleep timer counts wall time, including pauses. It fades over the final ten seconds.
+Each painting fits the window without cropping. Click the artwork to enter Immersion. Soundscapes starts silently. Press Space or click the record. Select a place on the shelf, or use the arrow keys to travel with a soft transition. Click a track name to mute or restore it. Time & season changes the sound mix while leaving the painting intact. The sleep timer counts wall time, including pauses. It fades over the final ten seconds.
 
 | Key | Action |
 | --- | --- |

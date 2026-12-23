@@ -90,32 +90,37 @@ struct Studio: View {
   }
   var hero: some View {
     GeometryReader { g in
-      let size = min(g.size.height * 0.68, g.size.width * 0.21, 255)
-      ZStack(alignment: .bottomLeading) {
-        art
-        LinearGradient(
-          colors: [ink.opacity(0.28), .clear], startPoint: .leading,
-          endPoint: UnitPoint(x: 0.35, y: 0.5)
-        ).allowsHitTesting(false)
-        Button(action: m.togglePlay) {
-          Vinyl(m: m).frame(width: size, height: size).contentShape(Circle())
-        }
-        .padding(.leading, g.size.width * 0.045).padding(.bottom, g.size.height * 0.105)
-        .accessibilityLabel(playLabel).help(playLabel)
-        HStack(spacing: 7) {
-          ForEach(0..<8, id: \.self) { i in
-            Button {
-              m.pick(i)
-            } label: {
-              Capsule().fill(i == m.prefs.scene ? paper : .white.opacity(0.49)).frame(
-                width: i == m.prefs.scene ? 22 : 6, height: 6
-              ).frame(height: 21).contentShape(Rectangle())
-            }.help(places[i].title).accessibilityLabel(places[i].title)
+      let index = m.prefs.scene
+      let panel = min(max(g.size.width * 0.23, 194), 346)
+      let canvas = fittedPainting(index, in: CGSize(
+        width: g.size.width - panel, height: g.size.height))
+      let size = min(g.size.height - 60, panel * 0.81, 265)
+      HStack(spacing: 0) {
+        VStack(spacing: 14) {
+          Button(action: m.togglePlay) {
+            Vinyl(m: m).frame(width: size, height: size).contentShape(Circle())
+          }.accessibilityLabel(playLabel).help(playLabel)
+          HStack(spacing: 4) {
+            ForEach(0..<8, id: \.self) { i in
+              Button { m.pick(i) } label: {
+                Capsule().fill(i == index ? ink : ink.opacity(0.35))
+                  .frame(width: i == index ? 21 : 6, height: 6)
+                  .frame(minWidth: 13, minHeight: 21).contentShape(Rectangle())
+              }.help(places[i].title).accessibilityLabel(places[i].title)
+            }
           }
-        }.padding(.horizontal, 12).padding(.vertical, 1).background(
-          ink.opacity(0.66), in: Capsule()
-        ).frame(maxWidth: .infinity, alignment: .trailing).padding(20)
-      }
+        }.frame(width: panel)
+        Button { m.screen = .focus } label: {
+          art.frame(width: canvas.width, height: canvas.height).contentShape(Rectangle())
+        }.help(tr("Immerse", "Созерцать") + "  ·  ⌘I")
+          .accessibilityLabel(tr("Immerse", "Созерцать"))
+          .shadow(color: ink.opacity(0.15), radius: 8, y: 3)
+      }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+          Image(nsImage: paintings[index]).resizable().scaledToFill()
+            .blur(radius: 55, opaque: true).opacity(0.29)
+            .frame(width: g.size.width, height: g.size.height).clipped()
+        }
     }
   }
   var playLabel: String { m.playing ? tr("Pause", "Пауза") : tr("Play", "Слушать") }
@@ -247,8 +252,7 @@ struct Studio: View {
               m.pick(i)
             } label: {
               VStack(alignment: .leading, spacing: 9) {
-                Landscape(index: i).aspectRatio(1.65, contentMode: .fit).clipShape(
-                  RoundedRectangle(cornerRadius: 5))
+                Landscape(index: i).aspectRatio(paintingAspect(i), contentMode: .fit)
                 HStack {
                   smallCaps(numbers[i])
                   Text(places[i].title).font(.custom("Georgia", size: 18))
@@ -301,6 +305,7 @@ struct Studio: View {
   }
   var focus: some View {
     ZStack {
+      Color(red: 0.06, green: 0.088, blue: 0.115).ignoresSafeArea()
       art.contentShape(Rectangle()).onTapGesture { showControls() }
       if !hideControls {
         VStack {

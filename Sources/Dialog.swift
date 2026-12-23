@@ -23,8 +23,7 @@ struct DialogBox: View {
         }
       case .ambience:
         Text(tr("Time & season", "Время и сезон")).font(.custom("Georgia", size: 24))
-        Landscape(index: m.prefs.scene).frame(height: 125).clipShape(
-          RoundedRectangle(cornerRadius: 5))
+        Landscape(index: m.prefs.scene).frame(height: 201)
         Text(
           tr(
             "Change the bell, fire, piano, birds and crickets.",
@@ -91,7 +90,7 @@ struct DialogBox: View {
           Button("English") { m.language(false) }
         }
       case .about:
-        Text("Soundscapes   ·   1.0").font(.custom("Georgia", size: 26))
+        Text("Soundscapes   ·   1.0.1").font(.custom("Georgia", size: 26))
         Text(
           tr(
             "Eight watercolours. Twelve sounds. Make a place to listen.",

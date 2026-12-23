@@ -7,32 +7,39 @@ let paper = Color(red: 0.985, green: 0.968, blue: 0.927)
 let tide = Color(red: 0.115, green: 0.365, blue: 0.41)
 let rule = Color(red: 0.73, green: 0.64, blue: 0.52).opacity(0.5)
 let numbers = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
-// The atlas contains four full-bleed paintings per plate. Keep a little
-// distance from the adjoining edges, even at fractional display scales.
+// Keep every outer edge. Odd-sized plates have a shared seam in the middle.
 let paintings: [NSImage] = (0..<8).map { i in
   let u = assets.appendingPathComponent("Plate\(i/4+1).png")
   guard let full = NSImage(contentsOf: u)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
   else { return NSImage() }
   let w = full.width / 2
   let h = full.height / 2
-  let rect = CGRect(x: i % 2 * w + 5, y: (i / 2) % 2 * h + 5, width: w - 10, height: h - 10)
+  let rect = CGRect(x: i % 2 * (full.width - w), y: (i / 2) % 2 * (full.height - h),
+                    width: w, height: h)
   guard let piece = full.cropping(to: rect) else { return NSImage() }
-  return NSImage(cgImage: piece, size: .zero)
+  return NSImage(cgImage: piece, size: NSSize(width: w, height: h))
+}
+
+func paintingAspect(_ index: Int) -> CGFloat {
+  let size = paintings[index].size
+  return size.width > 0 && size.height > 0 ? size.width / size.height : 2
+}
+
+func fittedPainting(_ index: Int, in bounds: CGSize) -> CGSize {
+  let aspect = paintingAspect(index)
+  let width = max(0, min(bounds.width, bounds.height * aspect))
+  return CGSize(width: width, height: width / aspect)
 }
 
 struct Landscape: View {
   var index: Int
   var body: some View {
     GeometryReader { g in
-      let w = g.size.width
-      let h = g.size.height
-      let offset: CGFloat = [0.49, 0.68, 0.56, 0.03, 0.52, 0.55, 0.05, 0.52][index]
-      Image(nsImage: paintings[index]).resizable().interpolation(.high).scaledToFill()
-        .frame(width: w, height: h, alignment: Alignment(horizontal: .center, vertical: .top))
-        .offset(
-          y: -max(0, w * paintings[index].size.height / max(1, paintings[index].size.width) - h)
-            * offset)
-    }.clipped().accessibilityHidden(true)
+      let size = fittedPainting(index, in: g.size)
+      Image(nsImage: paintings[index]).resizable().interpolation(.high)
+        .frame(width: size.width, height: size.height)
+        .position(x: g.size.width / 2, y: g.size.height / 2)
+    }.accessibilityHidden(true)
   }
 }
 struct Wordmark: View {
@@ -71,7 +78,8 @@ struct Vinyl: View {
         TimelineView(.animation(minimumInterval: 1 / 24, paused: !m.playing || reduce)) {
           tick in
           ZStack {
-            Landscape(index: m.prefs.scene).frame(width: d * 0.39, height: d * 0.39).clipShape(
+            Image(nsImage: paintings[m.prefs.scene]).resizable().scaledToFill()
+              .frame(width: d * 0.39, height: d * 0.39).clipShape(
               Circle())
             Circle().stroke(Color(red: 0.97, green: 0.80, blue: 0.5), lineWidth: 1.6).frame(
               width: d * 0.405, height: d * 0.405)
