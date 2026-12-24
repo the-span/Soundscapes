@@ -85,14 +85,17 @@ struct Studio: View {
     }.font(.system(size: 13, weight: .medium)).padding(.horizontal, 29)
   }
   var art: some View {
-    Landscape(index: m.prefs.scene).id(m.prefs.scene).transition(.opacity).animation(
-      reduce ? nil : .easeInOut(duration: 0.6), value: m.prefs.scene)
+    let light = m.prefs.light
+    let key = [m.prefs.scene, light?.hour ?? -1, light?.season ?? -1]
+    return ZStack {
+      Landscape(index: m.prefs.scene, light: light).id(key).transition(.opacity)
+    }.animation(reduce ? nil : .easeInOut(duration: 0.6), value: key)
   }
   var hero: some View {
     GeometryReader { g in
       let index = m.prefs.scene
       let panel = min(max(g.size.width * 0.23, 194), 346)
-      let canvas = fittedPainting(index, in: CGSize(
+      let canvas = fittedPainting(index, light: m.prefs.light, in: CGSize(
         width: g.size.width - panel, height: g.size.height))
       let size = min(g.size.height - 60, panel * 0.81, 265)
       HStack(spacing: 0) {
@@ -117,7 +120,7 @@ struct Studio: View {
           .shadow(color: ink.opacity(0.15), radius: 8, y: 3)
       }.frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-          Image(nsImage: paintings[index]).resizable().scaledToFill()
+          Image(nsImage: painting(index, m.prefs.light)).resizable().scaledToFill()
             .blur(radius: 55, opaque: true).opacity(0.29)
             .frame(width: g.size.width, height: g.size.height).clipped()
         }
@@ -155,7 +158,7 @@ struct Studio: View {
             Text(m.headline).font(.custom("Georgia", size: 26)).lineLimit(1).truncationMode(.middle)
             Image(systemName: "chevron.down").font(.caption)
           }
-          Text(m.place.subtitle).font(.custom("Georgia-Italic", size: 13)).foregroundStyle(
+          Text(m.prefs.light?.caption(m.prefs.scene) ?? m.place.subtitle).font(.custom("Georgia-Italic", size: 13)).foregroundStyle(
             ink.opacity(0.8)
           ).lineLimit(1)
         }
@@ -187,8 +190,8 @@ struct Studio: View {
         Button {
           m.dialog = .ambience
         } label: {
-          Label(tr("Time & season", "Время и сезон"), systemImage: "leaf")
-        }
+          Label(m.prefs.light?.title ?? tr("Time & season", "Время и сезон"), systemImage: "leaf")
+        }.help(tr("Time & season", "Время и сезон") + "  ·  ⌘J")
         Button(action: m.reset) {
           Label(tr("Reset", "Вернуть исходное"), systemImage: "arrow.counterclockwise")
         }.disabled(!m.prefs.changed)
@@ -252,7 +255,7 @@ struct Studio: View {
               m.pick(i)
             } label: {
               VStack(alignment: .leading, spacing: 9) {
-                Landscape(index: i).aspectRatio(paintingAspect(i), contentMode: .fit)
+                Landscape(index: i, light: m.prefs.light).aspectRatio(paintingAspect(i, m.prefs.light), contentMode: .fit)
                 HStack {
                   smallCaps(numbers[i])
                   Text(places[i].title).font(.custom("Georgia", size: 18))
@@ -278,10 +281,10 @@ struct Studio: View {
               m.pick(a.place, album: a)
             } label: {
               HStack {
-                Landscape(index: a.place).frame(width: 62, height: 35)
+                Landscape(index: a.place, light: a.light).frame(width: 62, height: 35)
                 Text(a.name).lineLimit(1)
                 Spacer()
-                Text(places[a.place].title).foregroundStyle(tide)
+                Text([places[a.place].title, a.light?.title].compactMap { $0 }.joined(separator: "  ·  ")).foregroundStyle(tide)
               }.contentShape(Rectangle())
             }
             Button {
@@ -313,6 +316,10 @@ struct Studio: View {
           HStack(spacing: 24) {
             buttons
             Text(m.headline).lineLimit(1).font(.custom("Georgia", size: 18)).frame(maxWidth: 200)
+            Button { m.dialog = .ambience } label: {
+              Image(systemName: "leaf").frame(width: 23, height: 23)
+            }.help(tr("Time & season", "Время и сезон") + "  ·  ⌘J")
+              .accessibilityLabel(tr("Time & season", "Время и сезон"))
             Button {
               m.screen = .player
             } label: {

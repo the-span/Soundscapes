@@ -69,8 +69,9 @@ func validLevels(_ levels: [Double]) -> Bool {
 }
 struct Mix: Codable, Equatable, Identifiable {
   let id: UUID, name: String, place: Int, levels: [Double]
+  var light: Light?
   var valid: Bool {
-    places.indices.contains(place) && validLevels(levels) && !name.isEmpty && name.count <= 48
+    (light?.valid ?? true) && places.indices.contains(place) && validLevels(levels) && !name.isEmpty && name.count <= 48
   }
 }
 struct Settings: Codable, Equatable {
@@ -78,14 +79,15 @@ struct Settings: Codable, Equatable {
   var albums = [Mix]()
   var chosen: UUID?
   var ru: Bool?
+  var light: Light?
   var valid: Bool {
-    version == 1 && places.indices.contains(scene) && validLevels(levels)
+    version == 1 && (light?.valid ?? true) && places.indices.contains(scene) && validLevels(levels)
       && (0...1).contains(volume) && albums.allSatisfy { $0.valid }
       && Set(albums.map { $0.id }).count == albums.count
       && (chosen == nil || custom?.place == scene)
   }
   var custom: Mix? { albums.first { $0.id == chosen } }
-  var changed: Bool { levels != (custom?.levels ?? places[scene].levels) }
+  var changed: Bool { light != custom?.light || levels != (custom?.levels ?? places[scene].levels) }
   var name: String { custom?.name ?? places[scene].title }
 }
 enum Problem: Error { case format, unavailable, empty }

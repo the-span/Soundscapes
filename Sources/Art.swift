@@ -20,23 +20,24 @@ let paintings: [NSImage] = (0..<8).map { i in
   return NSImage(cgImage: piece, size: NSSize(width: w, height: h))
 }
 
-func paintingAspect(_ index: Int) -> CGFloat {
-  let size = paintings[index].size
+func paintingAspect(_ index: Int, _ light: Light? = nil) -> CGFloat {
+  let size = painting(index, light).size
   return size.width > 0 && size.height > 0 ? size.width / size.height : 2
 }
 
-func fittedPainting(_ index: Int, in bounds: CGSize) -> CGSize {
-  let aspect = paintingAspect(index)
+func fittedPainting(_ index: Int, light: Light? = nil, in bounds: CGSize) -> CGSize {
+  let aspect = paintingAspect(index, light)
   let width = max(0, min(bounds.width, bounds.height * aspect))
   return CGSize(width: width, height: width / aspect)
 }
 
 struct Landscape: View {
   var index: Int
+  var light: Light? = nil
   var body: some View {
     GeometryReader { g in
-      let size = fittedPainting(index, in: g.size)
-      Image(nsImage: paintings[index]).resizable().interpolation(.high)
+      let size = fittedPainting(index, light: light, in: g.size)
+      Image(nsImage: painting(index, light)).resizable().interpolation(.high)
         .frame(width: size.width, height: size.height)
         .position(x: g.size.width / 2, y: g.size.height / 2)
     }.accessibilityHidden(true)
@@ -78,7 +79,7 @@ struct Vinyl: View {
         TimelineView(.animation(minimumInterval: 1 / 24, paused: !m.playing || reduce)) {
           tick in
           ZStack {
-            Image(nsImage: paintings[m.prefs.scene]).resizable().scaledToFill()
+            Image(nsImage: painting(m.prefs.scene, m.prefs.light)).resizable().scaledToFill()
               .frame(width: d * 0.39, height: d * 0.39).clipShape(
               Circle())
             Circle().stroke(Color(red: 0.97, green: 0.80, blue: 0.5), lineWidth: 1.6).frame(

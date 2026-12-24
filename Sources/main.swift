@@ -90,6 +90,7 @@ let keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
   if event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command {
     switch event.keyCode {
     case 34: model.screen = model.screen == .focus ? .player : .focus
+    case 38: model.dialog = .ambience
     case 37: model.screen = model.screen == .sleeves ? .player : .sleeves
     case 1: if model.writable { model.beginSave() }
     case 17: if model.playing || model.remain > 0 { model.dialog = .timer }

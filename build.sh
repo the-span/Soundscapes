@@ -14,6 +14,10 @@ mkdir -p "$contents/MacOS" "$contents/Resources" "$scratch/Soundscapes.iconset"
 cp Info.plist "$contents/"
 cp LICENSE "$contents/Resources/LICENSE.txt"
 cp Assets/{river,wind,bell,rain,fire,pages,pencil,clock,keys,birds,dock,night}.wav Assets/Plate{1,2}.png "$contents/Resources"
+mkdir "$contents/Resources/Seasons"
+for plate in Assets/Seasons/P{1,2}S{0,1,2,3}T{0,1,2,3}.png; do
+  cp "$plate" "$contents/Resources/Seasons/"
+done
 export MACOSX_DEPLOYMENT_TARGET=14.0
 xcrun clang -std=c11 -O3 -Wall -Werror -c Sources/Mixer.c -o "$scratch/Mixer.o"
 xcrun swiftc -swift-version 5 -O Sources/*.swift -import-objc-header Sources/Mixer.h "$scratch/Mixer.o" -o "$contents/MacOS/SpanCommonsAudio"

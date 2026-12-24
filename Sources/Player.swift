@@ -75,9 +75,16 @@ final class Player: NSObject, ObservableObject, NSWindowDelegate, NSApplicationD
   }
   func pick(_ i: Int, album: Mix? = nil) {
     guard places.indices.contains(i), album == nil || album?.place == i else { return }
-    prefs.scene = i
-    prefs.chosen = album?.id
-    prefs.levels = album?.levels ?? place.levels
+    var next = prefs
+    next.scene = i
+    next.chosen = album?.id
+    next.levels = album?.levels ?? places[i].levels
+    if let album {
+      next.light = album.light
+    } else if let light = next.light {
+      apply(light, to: &next.levels, at: i)
+    }
+    prefs = next
     for (j, v) in prefs.levels.enumerated() { restore[j] = v > 0 ? v : 0.54 }
     if screen == .sleeves { screen = .player }
     message = ""
@@ -107,7 +114,7 @@ final class Player: NSObject, ObservableObject, NSWindowDelegate, NSApplicationD
     guard writable, !n.isEmpty, n.count <= 48, !n.contains("\n"),
       prefs.levels.contains(where: { $0 > 0 })
     else { return }
-    let a = Mix(id: UUID(), name: n, place: prefs.scene, levels: prefs.levels)
+    let a = Mix(id: UUID(), name: n, place: prefs.scene, levels: prefs.levels, light: prefs.light)
     var next = prefs
     next.albums.insert(a, at: 0)
     next.chosen = a.id
@@ -124,7 +131,10 @@ final class Player: NSObject, ObservableObject, NSWindowDelegate, NSApplicationD
     mix(0.085)
   }
   func flip(_ i: Int) { change(i, prefs.levels[i] > 0 ? 0 : max(0.1, restore[i])) }
-  func reset() { pick(prefs.scene, album: prefs.custom) }
+  func reset() {
+    if prefs.custom == nil { prefs.light = nil }
+    pick(prefs.scene, album: prefs.custom)
+  }
   private var lastVolume = 0.32
   func mute() {
     if prefs.volume > 0 {
@@ -217,29 +227,47 @@ final class Player: NSObject, ObservableObject, NSWindowDelegate, NSApplicationD
 }
 
 extension Player {
-  // Time changes the foreground sound, keeping unrelated sliders as set.
-  func daylight(_ index: Int) {
-    let values = [
-      [0.25, 0.12, 0.08, 0.58, 0.0], [0.0, 0.0, 0.0, 0.35, 0.0], [0.24, 0.4, 0.30, 0.14, 0.09],
-      [0.0, 0.1, 0.18, 0.0, 0.58],
-    ][index]
-    for (i, v) in zip([2, 4, 8, 9, 11], values) { change(i, v) }
+  // Combine season and hour once. The result is independent of tap order, and
+  // a new setting never overwrites unrelated manual track adjustments.
+  private func apply(
+    _ light: Light, to levels: inout [Double], at scene: Int, from old: Light? = nil
+  ) {
+    let t = light.hour
+    let s = light.season
+    if t != old?.hour {
+      levels[2] = [0.25, 0, 0.24, 0][t]
+      if scene != 5 { levels[4] = [0.12, 0, 0.40, 0.10][t] }
+      levels[8] = [0.08, 0, 0.30, 0.18][t]
+    }
+    if s != old?.season {
+      levels[1] = [0.18, 0.12, 0.34, 0.41][s]
+      levels[3] = [0.44, 0, 0.56, 0][s]
+    }
+    if scene == 5 {
+      levels[4] = t == 1 && s == 0 ? 0 : [0.42, 0.29, 0.62, 0.74][s]
+    }
+    levels[9] = [0.58, 0.35, 0.14, 0][t] * [1.0, 0.82, 0.30, 0.14][s]
+    levels[11] = [0.0, 0.03, 0.24, 0.58][t] * [0.22, 1.0, 0.24, 0.0][s]
+  }
+  private func paint(_ light: Light?) {
+    guard light != prefs.light, light?.valid ?? true else { return }
+    var next = prefs
+    if let light {
+      apply(light, to: &next.levels, at: next.scene, from: prefs.light)
+    } else {
+      for track in [1, 2, 3, 4, 8, 9, 11] { next.levels[track] = place.levels[track] }
+    }
+    next.light = light
+    prefs = next
     mix(1.2)
-    messageFor(
-      [tr("Dawn", "Рассвет"), tr("Day", "День"), tr("Dusk", "Сумерки"), tr("Night", "Ночь")][index])
   }
-  // Seasonal palettes change only the outdoor channels of the current mix.
+  func daylight(_ index: Int) {
+    let base = prefs.light ?? Light.original(prefs.scene)
+    paint(Light(season: base.season, hour: index))
+  }
   func season(_ index: Int) {
-    let levels = [
-      [0.18, 0.44, 0.59, 0.03], [0.12, 0, 0.26, 0.44], [0.34, 0.56, 0.06, 0.08],
-      [0.41, 0, 0.08, 0.0],
-    ][index]
-    for (i, v) in zip([1, 3, 9, 11], levels) { change(i, v) }
-    mix(1.1)
-    messageFor(
-      [
-        tr("Spring rain", "Весенний дождь"), tr("Summer meadow", "Летний луг"),
-        tr("Autumn wind", "Осенний ветер"), tr("Winter hush", "Зимняя тишина"),
-      ][index])
+    let base = prefs.light ?? Light.original(prefs.scene)
+    paint(Light(season: index, hour: base.hour))
   }
+  func originalArt() { paint(nil) }
 }

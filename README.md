@@ -9,12 +9,13 @@ Build a little place to listen. Choose a watercolour, put on a record and move t
 
 ## First listen
 
-Each painting fits the window without cropping. Click the artwork to enter Immersion. Soundscapes starts silently. Press Space or click the record. Select a place on the shelf, or use the arrow keys to travel with a soft transition. Click a track name to mute or restore it. Time & season changes the sound mix while leaving the painting intact. The sleep timer counts wall time, including pauses. It fades over the final ten seconds.
+Each painting fits the window without cropping. Click the artwork to enter Immersion. Soundscapes starts silently. Press Space or click the record. Select a place on the shelf, or use the arrow keys to travel with a soft transition. Click a track name to mute or restore it. Time & season (⌘J) opens a live preview during playback or immersion. Choose either setting first. The other starts at the time or season closest to the original view. The eight places share that combination as you travel. Original brings back the original illustration and its seasonal sound levels. A saved record recalls the full mix and painting. The sleep timer counts wall time, including pauses. It fades over the final ten seconds.
 
 | Key | Action |
 | --- | --- |
 | Space | Play or pause |
 | ←  → | Previous or next place |
+| ⌘J | Time and season |
 | ⌘L | Record shelf |
 | ⌘S | Save a new mix |
 | ⌘T | Set a sleep timer during playback |
@@ -22,6 +23,8 @@ Each painting fits the window without cropping. Click the artwork to enter Immer
 | ⌃⌘F | Toggle full screen |
 | ⌘M | Minimize and keep listening |
 | ⌘W | Close and quit |
+
+![Spring dawn, summer afternoon, autumn dusk and winter night](Docs/Four.jpg)
 
 ## Build on macOS
 
@@ -50,7 +53,7 @@ The first command requires a new directory name. It renders eight places and all
 
 - SwiftUI, AppKit and AVAudioEngine. Sources/Mixer.c mixes 24 kHz stereo samples with per-track gain ramps and soft limiting. The render callback performs no allocation or file I/O.
 - The twelve PCM files in Assets were synthesized with Tools/Score.py. No music service or sample downloads are needed. Optional regeneration in a disposable copy uses Python 3, NumPy and SciPy and **replaces** the WAV files in that copy.
-- Two original AI-generated watercolour plates contain eight views. Sources/Art.swift displays the individual paintings. Tools/Icon.swift draws the app icon using the river panel. System fonts and symbols are used through macOS APIs.
+- Two original watercolour plates contain eight views. 32 additional [AI-painted plates](Docs/Watercolours.md) cover the sixteen combinations of four seasons and four times of day. Sources/Almanac.swift loads these offline on demand. Existing records keep their original art. Tools/Icon.swift draws the app icon using the river panel. System fonts and symbols are used through macOS APIs.
 - The app stores the selected mix, levels, language and saved records locally in `~/Library/Application Support/The Span Commons Soundscapes/collection.json`. Back up this file while the app is closed. An unreadable collection is left untouched. Closing the window ends playback. Playback never starts automatically after sleep.
 
 ## License
