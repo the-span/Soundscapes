@@ -1,9 +1,11 @@
 # Soundscapes
-**The Span · Commons   /   Volume 01**
+**[The Span](https://github.com/the-span) · Commons　/　Volume 01**
 
 *The quiet places we carry within.*
 
 Build a little place to listen. Choose a watercolour, put on a record and move the sliders until it feels like home. Eight places and twelve stereo loops. No network, accounts, analytics, microphone or third-party services. English and Russian.
+
+[Download the sound walk · 80 s](https://raw.githubusercontent.com/the-span/.github/main/profile/assets/eight-places.m4a)　·　[Source release · v1.1.0](https://github.com/the-span/Soundscapes/releases/tag/v1.1.0)　·　[По-русски](README.ru.md)
 
 ![The observatory at blue hour](Docs/Observatory.jpg)
 
@@ -29,6 +31,13 @@ Each painting fits the window without cropping. Click the artwork to enter Immer
 ## Build on macOS
 
 This is a source release, targeting macOS 14 or newer. Tested on Apple Silicon with macOS 27.2.1, Swift 6.4.4 in Swift 5 mode and the Apple Command Line Tools. Older versions and Intel have not been tested. There are no package downloads during the build.
+
+Start with the [studio ZIP and checksum](https://github.com/the-span/Soundscapes/releases/tag/v1.1.0) or clone the tagged release. The ZIP contains source files, artwork and audio. There is no prebuilt installer.
+
+```sh
+git clone --branch v1.1.0 --depth 1 https://github.com/the-span/Soundscapes.git
+cd Soundscapes
+```
 
 Use your own valid macOS code signing identity in a login keychain. List available identities with `security find-identity -v -p codesigning`. Set SIGNING_IDENTITY to the exact identity name or hash. No signing material is included. The studio's own Mac uses its registered sign.py helper instead and stops if verification fails.
 
